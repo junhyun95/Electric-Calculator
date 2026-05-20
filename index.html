@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EV 충전기 용량 및 전선 규격 계산기</title>
+    <style>
+        body { font-family: 'Malgun Gothic', sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; }
+        .container { display: flex; flex-wrap: wrap; gap: 20px; max-width: 1200px; margin: 0 auto; }
+        .panel { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); flex: 1; min-width: 300px; }
+        h2 { color: #212529; border-bottom: 2px solid #495057; padding-bottom: 10px; margin-top: 0; }
+        
+        /* 상단 헤더 영역 스타일 */
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto 20px auto;
+            padding: 10px 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .creator-info {
+            font-size: 0.9em;
+            color: #495057;
+            font-weight: bold;
+            flex: 1;
+            text-align: left;
+        }
+        .logo-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .header-logo {
+            max-height: 45px;
+            max-width: 250px;
+            object-fit: contain;
+        }
+        .logo-text-fallback {
+            font-size: 1.6em;
+            font-weight: 800;
+            color: #212529;
+            letter-spacing: -1px;
+        }
+        .version-info {
+            font-size: 0.9em;
+            color: #868e96;
+            font-weight: bold;
+            flex: 1;
+            text-align: right;
+        }
+
+        @media (max-width: 768px) {
+            .top-header {
+                flex-direction: column;
+                gap: 12px;
+                text-align: center;
+            }
+            .creator-info, .version-info {
+                text-align: center;
+                flex: none;
+            }
+        }
+        
+        /* 비고 안내문 무채색 스타일 */
+        .header-note { background: #e9ecef; color: #343a40; padding: 15px; border-radius: 8px; margin: 0 auto 20px auto; max-width: 1200px; font-size: 0.95em; border-left: 5px solid #6c757d; line-height: 1.5; }
+        
+        .charger-row { background: #fafafa; padding: 10px 15px; border-radius: 5px; margin-bottom: 10px; border: 1px solid #e9ecef; }
+        .input-group { margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+        .input-group:last-child { margin-bottom: 0; }
+        .input-group label { font-weight: bold; color: #495057; }
+        
+        /* 입력창 및 단위 컨테이너 */
+        .input-wrapper { display: flex; align-items: center; gap: 8px; font-weight: bold; color: #495057; position: relative; }
+        
+        /* 입력 상자 크기 축소 및 가운데 정렬 */
+        .input-wrapper input[type="number"] { 
+            width: 70px; 
+            padding: 10px 5px; 
+            font-size: 1.1em; 
+            border: 1px solid #ced4da; 
+            border-radius: 5px; 
+            text-align: center; 
+            background-color: #fff;
+            transition: border-color 0.2s;
+        }
+        .input-wrapper input[type="number"]:focus {
+            border-color: #495057;
+            outline: none;
+        }
+        
+        /* 마우스 호버 시에만 숫자 증감 화살표(스피너) 표시 */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .input-wrapper:hover input[type=number]::-webkit-inner-spin-button, 
+        .input-wrapper:hover input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: auto;
+            opacity: 1;
+            height: 35px;
+            width: 22px;
+            cursor: pointer;
+        }
+        input[type=number] {
+            -moz-appearance: textfield; /* 파이어폭스용 기본 숨김 */
+        }
+        .input-wrapper:hover input[type=number] {
+            -moz-appearance: number-input; /* 파이어폭스 호버 시 표시 */
+        }
+
+        /* 결과 박스 무채색 스타일 */
+        .result-box { background: #f1f3f5; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #e9ecef; }
+        .result-label { font-size: 1em; color: #212529; font-weight: bold; }
+        .result-value { font-size: 1.5em; font-weight: bold; color: #343a40; margin-top: 5px; }
+        
+        /* 계산 상세 과정 및 토글 버튼 무채색 스타일 */
+        .btn-detail { background-color: #495057; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.95em; font-weight: bold; width: 100%; margin-bottom: 15px; transition: background 0.3s; }
+        .btn-detail:hover { background-color: #343a40; }
+        .calc-details { display: none; font-size: 0.85em; color: #495057; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ced4da; line-height: 1.6; }
+        
+        .warning-text { color: #e74c3c; font-size: 0.85em; margin-top: 5px; display: none; font-weight: bold; }
+        
+        /* 참고자료 무채색 스타일 */
+        .ref-container { max-width: 1200px; margin: 20px auto 0 auto; }
+        .btn-ref { background-color: #343a40; color: white; padding: 12px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 1em; font-weight: bold; width: 100%; transition: background 0.3s; }
+        .btn-ref:hover { background-color: #212529; }
+        .ref-section { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-top: 10px; border-top: 4px solid #495057; display: none; }
+        .ref-section h3 { margin-top: 0; color: #212529; margin-bottom: 15px; }
+        .ref-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.85em; text-align: center; }
+        .ref-table th, .ref-table td { border: 1px solid #dee2e6; padding: 8px; }
+        .ref-table th { background-color: #f1f3f5; font-weight: bold; color: #212529; }
+        .ref-list { font-size: 0.9em; color: #495057; line-height: 1.6; margin-top: 10px; padding-left: 20px; }
+    </style>
+</head>
+<body>
+
+<!-- 최상단 헤더 정보 영역 -->
+<div class="top-header">
+    <div class="creator-info">제작자 : 인프라혁신셀 Jeremy(신준현)</div>
+    <div class="logo-container">
+        <!-- 동일 경로의 로고 이미지 적용 (이미지 로드 실패 시 텍스트 로고로 우아하게 대체됨) -->
+        <img src="SK_electlink_CMYK_EN_Black.png" alt="SK electlink Logo" class="header-logo" onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='block';">
+        <div id="logo-fallback" class="logo-text-fallback" style="display:none;">SK electlink</div>
+    </div>
+    <div class="version-info">v1.0</div>
+</div>
+
+<!-- 상단 비고란 -->
+<div class="header-note">
+    <strong>※ 참고용 산출 프로그램 안내 ※</strong><br>
+    본 프로그램은 전공 지식이 없는 분들도 쉽게 대략적인 규격을 확인할 수 있도록 제작된 사내 참고용 자료입니다. (외부 반출 절대 금지)<br>
+    실제 현장의 정확한 설계 자료가 아니며, 규격 미달을 방지하기 위해 <strong>다소 보수적인 설계</strong> 기준이 적용되어 있습니다.<br>
+    (※ 급속충전기는 모델별로 입력용량이 상이하므로 필요한 경우 우측의 '입력용량' 칸을 수정하여 계산하시기 바랍니다.)<br>
+    따라서 현장 상황에 따라 실제 시공 규격과는 차이가 발생할 수 있으니, 공사 관련 문의나 규격에 대한 궁금한 사항은 <strong>반드시 구축 담당자에게 문의</strong>해 주시기 바랍니다.
+</div>
+
+<div class="container">
+    <!-- 좌측: 입력 패널 -->
+    <div class="panel">
+        <h2>📊 충전기 수량 및 조건 입력</h2>
+        
+        <div class="charger-row">
+            <div class="input-group">
+                <label>7kW 완속충전기 수량</label>
+                <div class="input-wrapper"><input type="number" id="qty-7" value="0" min="0" oninput="calculate()">기</div>
+            </div>
+            <div class="input-group">
+                <label style="font-weight: normal; font-size: 0.9em;">- 입력용량</label>
+                <div class="input-wrapper"><input type="number" id="cap-7" value="7" min="0" oninput="calculate()">kW</div>
+            </div>
+        </div>
+
+        <div class="charger-row">
+            <div class="input-group">
+                <label>50kW 급속충전기 수량</label>
+                <div class="input-wrapper"><input type="number" id="qty-50" value="0" min="0" oninput="calculate()">기</div>
+            </div>
+            <div class="input-group">
+                <label style="font-weight: normal; font-size: 0.9em;">- 입력용량</label>
+                <div class="input-wrapper"><input type="number" id="cap-50" value="53" min="0" oninput="calculate()">kW</div>
+            </div>
+        </div>
+
+        <div class="charger-row">
+            <div class="input-group">
+                <label>100kW 급속충전기 수량</label>
+                <div class="input-wrapper"><input type="number" id="qty-100" value="0" min="0" oninput="calculate()">기</div>
+            </div>
+            <div class="input-group">
+                <label style="font-weight: normal; font-size: 0.9em;">- 입력용량</label>
+                <div class="input-wrapper"><input type="number" id="cap-100" value="105" min="0" oninput="calculate()">kW</div>
+            </div>
+        </div>
+
+        <div class="charger-row">
+            <div class="input-group">
+                <label>200kW 급속충전기 수량</label>
+                <div class="input-wrapper"><input type="number" id="qty-200" value="0" min="0" oninput="calculate()">기</div>
+            </div>
+            <div class="input-group">
+                <label style="font-weight: normal; font-size: 0.9em;">- 입력용량</label>
+                <div class="input-wrapper"><input type="number" id="cap-200" value="210" min="0" oninput="calculate()">kW</div>
+            </div>
+        </div>
+
+        <div class="charger-row" style="background: #f1f3f5;">
+            <div class="input-group">
+                <label>매설구간 유무</label>
+                <input type="checkbox" id="is-buried" onchange="calculate()" style="width: 20px; height: 20px;">
+            </div>
+            <div class="input-group">
+                <label>인출점 ~ 분전반 간 거리</label>
+                <div class="input-wrapper"><input type="number" id="distance" value="50" min="1" oninput="calculate()">m</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 우측: 결과 패널 -->
+    <div class="panel">
+        <h2>전기 용량 및 규격 산출 결과</h2>
+        
+        <button id="btn-toggle-detail" class="btn-detail" onclick="toggleDetails()">계산 상세과정 보기 ▼</button>
+
+        <div class="result-box">
+            <div class="result-label">총 부하전류 [A]</div>
+            <div class="result-value" id="res-current">0.0 A</div>
+            <div class="calc-details" id="detail-current"></div>
+        </div>
+
+        <div class="result-box">
+            <div class="result-label">메인 차단기 용량 [AT]</div>
+            <div class="result-value" id="res-breaker">0 AT</div>
+            <div class="calc-details" id="detail-breaker"></div>
+        </div>
+
+        <div class="result-box">
+            <div class="result-label">권장 1차측 전선 규격 [mm²]</div>
+            <div class="result-value" id="res-wire">0 mm²</div>
+            <div id="warning-slow-wire" class="warning-text">※ 전압강하로 인해 완속충전기 2차측 배선이 10mm²로 상향 적용되었습니다.</div>
+            <div class="calc-details" id="detail-wire"></div>
+        </div>
+
+        <div class="result-box">
+            <div class="result-label">허용 전압강하 및 전압강하율</div>
+            <div class="result-value" id="res-volt-drop">0.00 V (0.00 %)</div>
+            <div class="calc-details" id="detail-volt-drop"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 하단 참고자료 버튼 및 내용 -->
+<div class="ref-container">
+    <button class="btn-ref" onclick="toggleRef()">📚 계산 참고자료 및 데이터베이스 보기 ▼</button>
+    
+    <div id="ref-content" class="ref-section">
+        <h3>1. 메인 차단기 용량 산출 기준</h3>
+        <ul class="ref-list">
+            <li>총 부하전류 계산 후 <strong>여유율 1.1배</strong>를 곱하여 산정하였음. <strong>(역률 및 효율은 무시)</strong></li>
+        </ul>
+
+        <h3 style="margin-top: 25px;">2. 전선 규격 산출 기준 (허용전류표)</h3>
+        <ul class="ref-list">
+            <li>부속서 표 B.32.5 / 표 B.32.1 설치방법의 허용전류</li>
+            <li><strong>조건:</strong> XLPE 또는 EPR절연 / 3개 부하도체 / 구리전선</li>
+            <li><strong>적용 방법:</strong><br>
+                1) 매설구간이 있는 경우 : <strong>D1</strong> 기준<br>
+                2) 매설구간이 없는 경우 중 전선의 규격이 50sq 미만인 경우 : <strong>B2</strong> 기준<br>
+                3) 매설구간이 없는 경우 중 전선의 규격이 50sq 이상인 경우 : <strong>B1</strong> 기준
+            </li>
+        </ul>
+        <table class="ref-table">
+            <tr>
+                <th>단면적(sq)</th><th>B1 [A]</th><th>B2 [A]</th><th>D1 [A]</th>
+                <th>단면적(sq)</th><th>B1 [A]</th><th>B2 [A]</th><th>D1 [A]</th>
+            </tr>
+            <tr>
+                <td>1.5</td><td>20</td><td>19.5</td><td>21</td>
+                <td>50</td><td>175</td><td>154</td><td>135</td>
+            </tr>
+            <tr>
+                <td>2.5</td><td>28</td><td>26</td><td>28</td>
+                <td>70</td><td>222</td><td>194</td><td>167</td>
+            </tr>
+            <tr>
+                <td>4</td><td>37</td><td>35</td><td>36</td>
+                <td>95</td><td>269</td><td>233</td><td>197</td>
+            </tr>
+            <tr>
+                <td>6</td><td>48</td><td>44</td><td>44</td>
+                <td>120</td><td>312</td><td>268</td><td>223</td>
+            </tr>
+            <tr>
+                <td>10</td><td>66</td><td>60</td><td>58</td>
+                <td>150</td><td>342</td><td>300</td><td>251</td>
+            </tr>
+            <tr>
+                <td>16</td><td>88</td><td>80</td><td>75</td>
+                <td>185</td><td>384</td><td>340</td><td>281</td>
+            </tr>
+            <tr>
+                <td>25</td><td>117</td><td>105</td><td>96</td>
+                <td>240</td><td>450</td><td>398</td><td>324</td>
+            </tr>
+            <tr>
+                <td>35</td><td>144</td><td>128</td><td>115</td>
+                <td>300</td><td>514</td><td>455</td><td>365</td>
+            </tr>
+        </table>
+
+        <h3 style="margin-top: 25px;">3. 허용 전압강하 계산 기준</h3>
+        <ul class="ref-list">
+            <li><strong>주의사항:</strong> 허용전압강하는 <strong>변압기 ~ 최원단부하</strong>를 기준으로 계산하여야 하나, 실제적으로는 확인에 어려움이 있으므로 <strong>전원인출점 ~ 최원단부하</strong>를 기준으로 계산하였음.<br>
+            <span style="color: #495057; font-weight: bold;">(※ EPS실과 같이 전기실이 아닌 장소에서 전원을 인출하게 되면 실제 전압강하율이 달라질 수 있음)</span></li>
+            <li><strong>허용전압강하[V]</strong> = (상수 × 부하전류 × 간선의 거리) / (1000 × 전선의 규격)</li>
+            <li><strong>전압강하율[%]</strong> = 100 × (허용전압강하) / (220 - 허용전압강하)</li>
+            <li><strong>상수 적용:</strong><br>
+                · 단상부하 (완속충전기) 상수: <strong>35.6</strong> (1차측은 3상 부하전류로 계산하더라도 부속서 기준에 따라 단상 계수 35.6 적용)<br>
+                · 3상부하 (급속충전기) 상수: <strong>17.8</strong>
+            </li>
+            <li><strong>2차측 전압강하 (완속):</strong><br>
+                · 완속 1기 기준 31.82[A], 6sq 기준 적용. 거리는 수량이 짝수일 때 4 + (완속 수량 × 1.25)m, 홀수일 때 4 + (완속 수량 + 1) × 1.25m 적용
+            </li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    // 차단기 규격 [AT]
+    const breakers = [50, 60, 75, 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 500, 600, 630, 700, 800, 1000, 1200];
+    
+    // 허용전류표 (sq, B1, B2, D1)
+    const wireTable = [
+        { sq: 1.5, B1: 20, B2: 19.5, D1: 21 },
+        { sq: 2.5, B1: 28, B2: 26, D1: 28 },
+        { sq: 4, B1: 37, B2: 35, D1: 36 },
+        { sq: 6, B1: 48, B2: 44, D1: 44 },
+        { sq: 10, B1: 66, B2: 60, D1: 58 },
+        { sq: 16, B1: 88, B2: 80, D1: 75 },
+        { sq: 25, B1: 117, B2: 105, D1: 96 },
+        { sq: 35, B1: 144, B2: 128, D1: 115 },
+        { sq: 50, B1: 175, B2: 154, D1: 135 },
+        { sq: 70, B1: 222, B2: 194, D1: 167 },
+        { sq: 95, B1: 269, B2: 233, D1: 197 },
+        { sq: 120, B1: 312, B2: 268, D1: 223 },
+        { sq: 150, B1: 342, B2: 300, D1: 251 },
+        { sq: 185, B1: 384, B2: 340, D1: 281 },
+        { sq: 240, B1: 450, B2: 398, D1: 324 },
+        { sq: 300, B1: 514, B2: 455, D1: 365 }
+    ];
+
+    function calculate() {
+        const qty7 = parseInt(document.getElementById('qty-7').value) || 0;
+        const cap7 = parseFloat(document.getElementById('cap-7').value) || 0;
+        
+        const qty50 = parseInt(document.getElementById('qty-50').value) || 0;
+        const cap50 = parseFloat(document.getElementById('cap-50').value) || 0;
+        
+        const qty100 = parseInt(document.getElementById('qty-100').value) || 0;
+        const cap100 = parseFloat(document.getElementById('cap-100').value) || 0;
+        
+        const qty200 = parseInt(document.getElementById('qty-200').value) || 0;
+        const cap200 = parseFloat(document.getElementById('cap-200').value) || 0;
+
+        const isBuried = document.getElementById('is-buried').checked;
+        const distance = parseFloat(document.getElementById('distance').value) || 0;
+
+        const adjustedQty7 = Math.ceil(qty7 / 3) * 3;
+        
+        const currentSlow = (adjustedQty7 * cap7 * 1000) / (Math.sqrt(3) * 380);
+        const current50 = (qty50 * cap50 * 1000) / (Math.sqrt(3) * 380);
+        const current100 = (qty100 * cap100 * 1000) / (Math.sqrt(3) * 380);
+        const current200 = (qty200 * cap200 * 1000) / (Math.sqrt(3) * 380);
+        
+        const currentFast = current50 + current100 + current200;
+        const loadCurrent = currentSlow + currentFast;
+
+        if (loadCurrent === 0) {
+            updateUI(0, 0, 0, 0, 0, false, "", "", "", "");
+            return;
+        }
+
+        const breakerTarget = loadCurrent * 1.1;
+        let selectedBreaker = 1200; 
+        for (let i = 0; i < breakers.length; i++) {
+            if (breakers[i] >= breakerTarget) {
+                selectedBreaker = breakers[i];
+                break;
+            }
+        }
+
+        let wireIndex = 0;
+        let slowWireSq = 6;
+        let slowWireUpgraded = false;
+        let finalDrop1stSlow = 0;
+        let finalDrop1stFast = 0;
+        let finalDrop2nd = 0;
+        let finalDropV = 0;
+        let finalDropRate = 0;
+
+        // 2차측 완속 전압강하 거리 구하는 식 반영
+        let slowDistance = 0;
+        if (qty7 > 0) {
+            if (qty7 % 2 === 0) {
+                slowDistance = 4 + qty7 * 1.25;
+            } else {
+                slowDistance = 4 + (qty7 + 1) * 1.25;
+            }
+        }
+
+        // 2차측 완속분의 전압강하가 5V를 초과하는지 선제 확인하여, 5V 초과 시 1차측 전선 규격 상향 단계 진행 전에 2차측 배선을 10sq로 우선 변경
+        if (qty7 > 0) {
+            let tempDrop2nd = (35.6 * 31.82 * slowDistance) / (1000 * 6);
+            if (tempDrop2nd > 5) {
+                slowWireSq = 10;
+                slowWireUpgraded = true;
+            }
+        }
+
+        for (let i = 0; i < wireTable.length; i++) {
+            let limit = getAmpacity(wireTable[i], isBuried);
+            if (limit >= selectedBreaker) { 
+                wireIndex = i;
+                break;
+            }
+        }
+
+        let safe = false;
+        while (!safe && wireIndex < wireTable.length) {
+            let currentSq = wireTable[wireIndex].sq;
+            
+            let drop1stSlow = qty7 > 0 ? (35.6 * currentSlow * distance) / (1000 * currentSq) : 0;
+            let drop1stFast = currentFast > 0 ? (17.8 * currentFast * distance) / (1000 * currentSq) : 0;
+            let drop1st = drop1stSlow + drop1stFast; 
+
+            let drop2nd = 0;
+            if (qty7 > 0) {
+                drop2nd = (35.6 * 31.82 * slowDistance) / (1000 * slowWireSq);
+            }
+
+            let totalDropV = drop1st + drop2nd;
+            let dropRate = 100 * totalDropV / (220 - totalDropV); 
+
+            if (dropRate <= 5) {
+                finalDrop1stSlow = drop1stSlow;
+                finalDrop1stFast = drop1stFast;
+                finalDrop2nd = drop2nd;
+                finalDropV = totalDropV;
+                finalDropRate = dropRate;
+                safe = true;
+            } else {
+                // 이미 위에서 5V를 초과하여 slowWireUpgraded가 true가 된 상태라면 이 분기를 건너뛰고 1차측 전선 인덱스(wireIndex)만 올립니다.
+                if (!slowWireUpgraded && qty7 > 0) {
+                    wireIndex++;
+                    if(wireIndex >= wireTable.length) break;
+                    
+                    let nextSq = wireTable[wireIndex].sq;
+                    let nextDrop1st = (qty7 > 0 ? (35.6 * currentSlow * distance) / (1000 * nextSq) : 0) + (currentFast > 0 ? (17.8 * currentFast * distance) / (1000 * nextSq) : 0);
+                    let nextDropRate = 100 * (nextDrop1st + drop2nd) / (220 - (nextDrop1st + drop2nd));
+                    
+                    if (nextDropRate > 5) {
+                        slowWireSq = 10;
+                        slowWireUpgraded = true;
+                    }
+                } else {
+                    wireIndex++; 
+                }
+            }
+        }
+
+        if (!safe) {
+            wireIndex = wireTable.length - 1;
+        }
+
+        // --- 상세 계산식 문자열 생성 ---
+        let detailCurrentStr = "";
+        if(qty7 > 0) detailCurrentStr += `· 완속(${qty7}기 -> 보정 ${adjustedQty7}기): (${adjustedQty7} × ${cap7}kW × 1000) / (√3 × 380) = ${currentSlow.toFixed(2)} A<br>`;
+        if(qty50 > 0) detailCurrentStr += `· 50kW급(${qty50}기): (${qty50} × ${cap50}kW × 1000) / (√3 × 380) = ${current50.toFixed(2)} A<br>`;
+        if(qty100 > 0) detailCurrentStr += `· 100kW급(${qty100}기): (${qty100} × ${cap100}kW × 1000) / (√3 × 380) = ${current100.toFixed(2)} A<br>`;
+        if(qty200 > 0) detailCurrentStr += `· 200kW급(${qty200}기): (${qty200} × ${cap200}kW × 1000) / (√3 × 380) = ${current200.toFixed(2)} A<br>`;
+        detailCurrentStr += `<b>합계: ${loadCurrent.toFixed(2)} A</b>`;
+
+        let detailBreakerStr = `· 총 부하전류(${loadCurrent.toFixed(2)} A) × 1.1 (여유율) = ${breakerTarget.toFixed(2)} AT<br>`;
+        detailBreakerStr += `· 산정 기준에 따라 <b>${selectedBreaker} AT</b> 선정`;
+
+        let wireSq = wireTable[wireIndex].sq;
+        let ampLimit = getAmpacity(wireTable[wireIndex], isBuried);
+        let detailWireStr = `· 차단기 용량(${selectedBreaker}AT) 및 전압강하 방어를 고려한 규격<br>`;
+        detailWireStr += `· 허용전류: ${ampLimit} A (조건: ${isBuried ? 'D1(매설)' : (wireSq < 50 ? 'B2(비매설, 50미만)' : 'B1(비매설, 50이상)')})<br>`;
+        detailWireStr += `· 완속 2차측 전선 규격: ${slowWireSq} mm²`;
+
+        let detailVoltStr = "";
+        if(qty7 > 0) detailVoltStr += `· 1차측(완속분, 단상계수 적용): (35.6 × ${currentSlow.toFixed(2)}A × ${distance}m) / (1000 × ${wireSq}mm²) = ${finalDrop1stSlow.toFixed(2)} V<br>`;
+        if(currentFast > 0) detailVoltStr += `· 1차측(급속분, 3상): (17.8 × ${currentFast.toFixed(2)}A × ${distance}m) / (1000 × ${wireSq}mm²) = ${finalDrop1stFast.toFixed(2)} V<br>`;
+        if(qty7 > 0) detailVoltStr += `· 2차측(완속분, 단상): (35.6 × 31.82A × ${slowDistance}m) / (1000 × ${slowWireSq}mm²) = ${finalDrop2nd.toFixed(2)} V<br>`;
+        detailVoltStr += `· <b>총 전압강하: ${finalDropV.toFixed(2)} V</b><br>`;
+        detailVoltStr += `· 전압강하율 계산: (${finalDropV.toFixed(2)}V / (220V - ${finalDropV.toFixed(2)}V)) × 100 = <b>${finalDropRate.toFixed(2)} %</b>`;
+
+        updateUI(loadCurrent, selectedBreaker, wireSq, finalDropV, finalDropRate, slowWireUpgraded, detailCurrentStr, detailBreakerStr, detailWireStr, detailVoltStr);
+    }
+
+    function getAmpacity(wireObj, isBuried) {
+        if (isBuried) return wireObj.D1;
+        if (wireObj.sq < 50) return wireObj.B2;
+        return wireObj.B1;
+    }
+
+    function updateUI(current, breaker, wire, dropV, dropRate, slowWireUpgraded, dCurr, dBreak, dWire, dVolt) {
+        document.getElementById('res-current').innerText = current.toFixed(2) + ' A';
+        document.getElementById('res-breaker').innerText = breaker + ' AT';
+        document.getElementById('res-wire').innerText = wire + ' mm²';
+        document.getElementById('res-volt-drop').innerText = dropV.toFixed(2) + ' V (' + dropRate.toFixed(2) + ' %)';
+        
+        document.getElementById('detail-current').innerHTML = dCurr;
+        document.getElementById('detail-breaker').innerHTML = dBreak;
+        document.getElementById('detail-wire').innerHTML = dWire;
+        document.getElementById('detail-volt-drop').innerHTML = dVolt;
+
+        const warningEl = document.getElementById('warning-slow-wire');
+        if (slowWireUpgraded) {
+            warningEl.style.display = 'block';
+        } else {
+            warningEl.style.display = 'none';
+        }
+    }
+
+    // 상세 과정 토글 함수
+    function toggleDetails() {
+        const details = document.querySelectorAll('.calc-details');
+        const btn = document.getElementById('btn-toggle-detail');
+        const isHidden = details[0].style.display === 'none' || details[0].style.display === '';
+        
+        details.forEach(el => {
+            el.style.display = isHidden ? 'block' : 'none';
+        });
+        
+        btn.innerText = isHidden ? '계산 상세과정 접기 ▲' : '계산 상세과정 보기 ▼';
+    }
+
+    // 참고자료 토글 함수
+    function toggleRef() {
+        const refEl = document.getElementById('ref-content');
+        if (refEl.style.display === 'none' || refEl.style.display === '') {
+            refEl.style.display = 'block';
+        } else {
+            refEl.style.display = 'none';
+        }
+    }
+
+    // 초기 로드 시 1회 계산
+    window.onload = calculate;
+</script>
+
+</body>
+</html>
